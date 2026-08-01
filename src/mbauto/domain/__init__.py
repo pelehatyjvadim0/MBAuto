@@ -1,0 +1,1 @@
+"""Core MBAuto domain models."""

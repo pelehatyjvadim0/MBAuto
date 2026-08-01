@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mbauto"
+version = "0.1.0"
+description = "MBAuto — desktop automation for synthetic product workflows"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "MBAuto contributors" }]
+dependencies = [
+    "pandas>=2.2",
+    "PySide6>=6.8",
+    "python-calamine>=0.3",
+    "XlsxWriter>=3.2",
+]
+
+[project.scripts]
+mbauto = "mbauto.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.0",
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mbauto"]

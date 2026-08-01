@@ -1,0 +1,1 @@
+"""MBAuto application use cases."""
