@@ -52,9 +52,10 @@ returned per file, so one unreadable PDF does not discard successful files.
 
 ### Settings and local workspaces
 
-Settings, notes, the IP table, exports, and the QR index are stored under the platform user-data
-directory. `MBAUTO_DATA_DIR` provides a test and deployment override. No runtime path depends on the
-repository root.
+Settings, notes, the IP table, and the QR index are stored under the platform user-data directory.
+Exports are written to paths selected by the user; the optional default export-directory setting is
+stored with the settings. `MBAUTO_DATA_DIR` provides a test and deployment override. No runtime path
+depends on the repository root.
 
 ## Release boundary
 

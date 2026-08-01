@@ -14,6 +14,51 @@ _SUPPORTED_FORMATS = zxingcpp.BarcodeFormats(
     [zxingcpp.BarcodeFormat.QRCode, zxingcpp.BarcodeFormat.DataMatrix]
 )
 _RENDER_MATRIX = pymupdf.Matrix(2, 2)
+_GS = "\x1d"
+_GS1_FIXED_LENGTHS = {"01": 14}
+_GS1_VARIABLE_IDENTIFIERS = ("240", "21")
+
+
+def _unparenthesized_gs1_values(decoded_data: str) -> dict[str, str]:
+    values: dict[str, str] = {}
+    element_string = decoded_data.replace("<GS>", _GS)
+    position = 0
+    identifiers = (*_GS1_FIXED_LENGTHS, *_GS1_VARIABLE_IDENTIFIERS)
+
+    while position < len(element_string):
+        if element_string[position] == _GS:
+            position += 1
+            continue
+
+        identifier = next(
+            (
+                candidate
+                for candidate in identifiers
+                if element_string.startswith(candidate, position)
+            ),
+            None,
+        )
+        if identifier is None:
+            break
+
+        position += len(identifier)
+        fixed_length = _GS1_FIXED_LENGTHS.get(identifier)
+        if fixed_length is not None:
+            value = element_string[position : position + fixed_length]
+            if len(value) != fixed_length:
+                break
+            position += fixed_length
+        else:
+            end = element_string.find(_GS, position)
+            if end == -1:
+                end = len(element_string)
+            value = element_string[position:end]
+            position = end
+
+        if value:
+            values[identifier] = value
+
+    return values
 
 
 def _gs1_value(decoded_data: str, application_identifier: str) -> str | None:
@@ -21,9 +66,9 @@ def _gs1_value(decoded_data: str, application_identifier: str) -> str | None:
         rf"\({application_identifier}\)(.*?)(?=\(\d{{2,4}}\)|\x1d|$)",
         decoded_data,
     )
-    if match is None:
-        return None
-    return match.group(1).strip() or None
+    if match is not None:
+        return match.group(1).strip() or None
+    return _unparenthesized_gs1_values(decoded_data).get(application_identifier)
 
 
 def _labeled_value(decoded_data: str, *labels: str) -> str | None:

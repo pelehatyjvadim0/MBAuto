@@ -10,6 +10,11 @@ import pytest
             ("DEMO-01", "04600000000001", "SERIAL-01"),
         ),
         (
+            "DataMatrix",
+            "010460000000000121SERIAL\x1d240DEMO",
+            ("DEMO", "04600000000001", "SERIAL"),
+        ),
+        (
             "QRCode",
             "ARTICLE=DEMO-QR; GTIN=04600000000002; SERIAL=SERIAL-02",
             ("DEMO-QR", "04600000000002", "SERIAL-02"),
@@ -41,5 +46,5 @@ def test_decode_pdf_codes_reads_supported_codes_and_search_fields(
     decoded = decode_pdf_codes(pdf_path)
 
     assert len(decoded) == 1
-    assert decoded[0].decoded_data == payload
+    assert decoded[0].decoded_data.replace("<GS>", "\x1d") == payload
     assert (decoded[0].artikul, decoded[0].gtin, decoded[0].serial) == expected_fields
