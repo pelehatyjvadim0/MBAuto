@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/readme-headers/midnight-indigo-assets/01-command-deck.svg" alt="MBAuto — Product work, in control" width="100%" />
+</p>
+
 # MBAuto
 
 MBAuto is a local-first desktop automation suite for product catalog preparation, optional
