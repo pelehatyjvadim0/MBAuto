@@ -42,9 +42,15 @@ and SQLite details stay behind infrastructure adapters. See
 
 ## Screenshots
 
-The desktop UI exposes all seven workspaces from one navigation rail. Public screenshots must be
-captured from a fresh profile using only the tracked synthetic fixture; customer images and local
-documents are intentionally not bundled in this repository.
+The desktop UI exposes all seven workspaces from one navigation rail.
+
+<p align="center">
+  <img src="docs/screenshots/presentation-v2/interface-1.png" alt="MBAuto main workspace" width="48%" />
+  <img src="docs/screenshots/presentation-v2/interface-3.png" alt="MBAuto AI and settings workspaces" width="48%" />
+</p>
+
+See the [MBAuto version 2.0 presentation](docs/presentation/MBAuto-version-2-public-v2.pdf) for
+the complete UI overview and feature summary.
 
 ## Quick start
 
