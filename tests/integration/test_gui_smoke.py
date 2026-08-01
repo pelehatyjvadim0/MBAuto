@@ -100,3 +100,71 @@ def test_ip_table_saves_only_to_runtime_user_data(monkeypatch, tmp_path):
     assert label_item.text() == "Demo workstation"
     assert address_item.text() == "192.0.2.10"
     reloaded_window.close()
+
+
+def test_documents_workspace_selects_folder_indexes_and_reports_file_failures(
+    monkeypatch, tmp_path
+):
+    from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QLineEdit, QPushButton
+
+    from mbauto.domain.documents.models import DecodedCode
+    from mbauto.infrastructure.qr_index import open_index, search_index
+
+    selected = tmp_path / "selected"
+    selected.mkdir()
+    good_file = selected / "good.pdf"
+    bad_file = selected / "bad.pdf"
+    good_file.write_text("synthetic PDF placeholder", encoding="utf-8")
+    bad_file.write_text("synthetic PDF placeholder", encoding="utf-8")
+    data_directory = tmp_path / "user-data"
+    monkeypatch.setenv("MBAUTO_DATA_DIR", str(data_directory))
+    monkeypatch.setattr(
+        QFileDialog,
+        "getExistingDirectory",
+        lambda *args, **kwargs: str(selected),
+    )
+
+    def decode(path):
+        if path == bad_file:
+            raise ValueError("synthetic decode failure")
+        return [
+            DecodedCode(
+                decoded_data="synthetic-code",
+                artikul="DEMO-GUI",
+                gtin="04600000000001",
+                serial="SERIAL-GUI",
+            )
+        ]
+
+    monkeypatch.setattr("mbauto.gui.screens.decode_pdf_codes", decode)
+
+    application = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    documents_button = next(
+        button
+        for button in window.findChildren(QPushButton)
+        if button.text() == "QR / DataMatrix Documents"
+    )
+    documents_button.click()
+    browse_button = window.findChild(QPushButton, "documents-browse")
+    index_button = window.findChild(QPushButton, "documents-index")
+    folder = window.findChild(QLineEdit, "documents-folder")
+    status = window.findChild(QLabel, "documents-status")
+    assert browse_button is not None
+    assert index_button is not None
+    assert folder is not None
+    assert status is not None
+
+    browse_button.click()
+    assert folder.text() == str(selected)
+    index_button.click()
+    application.processEvents()
+
+    with open_index(data_directory / "documents.sqlite3") as index:
+        indexed_rows = search_index(index, "DEMO-GUI")
+    assert [row["file_path"] for row in indexed_rows] == [str(good_file)]
+    assert "Indexed 1 code(s)" in status.text()
+    assert "1 file(s) failed" in status.text()
+    assert "bad.pdf: synthetic decode failure" in status.text()
+    assert status.property("status") == "error"
+    window.close()

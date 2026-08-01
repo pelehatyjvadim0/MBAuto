@@ -15,7 +15,7 @@ or private source history.
 | AI Catalog Builder | Expands editable product cards and size quantities into a structured Excel catalog; AI drafting is optional. |
 | Marking Data Preparation | Normalizes AI or 1C-shaped spreadsheet rows and resolves a synthetic classification reference. |
 | Product Summary | Calculates total quantity and value from a workbook. |
-| QR / DataMatrix Documents | Indexes PDFs selected by the user into a local, migrated SQLite database and searches article, GTIN, and serial fields. |
+| QR / DataMatrix Documents | Renders user-selected PDFs locally, decodes QR/DataMatrix symbols into a migrated SQLite index, and searches article, GTIN, and serial fields. |
 | Settings and exports | Configures an OpenAI-compatible provider and export directory without tracking runtime state. |
 
 The application also includes local-only IP-table and notes workspaces. Their data never belongs in
@@ -57,7 +57,8 @@ uv sync --frozen --all-groups
 uv run mbauto
 ```
 
-On a headless Linux runner, set `QT_QPA_PLATFORM=offscreen` before starting GUI smoke tests.
+On a headless Linux runner, set `QT_QPA_PLATFORM=offscreen` before starting GUI smoke tests. The
+quality workflow sets this variable for its Ubuntu job.
 
 ## Example workflows
 
@@ -67,8 +68,10 @@ On a headless Linux runner, set `QT_QPA_PLATFORM=offscreen` before starting GUI 
   Builder. The workbook is written with XlsxWriter.
 - Open an exported workbook in Product Summary to calculate quantity and total value. Workbook
   reads use Calamine.
-- Select a local folder in QR / DataMatrix Documents. Only PDFs under that selected folder are
-  indexed; per-file decode failures remain visible rather than being reported as success.
+- Select a local folder in QR / DataMatrix Documents, then choose **Index selected folder**. MBAuto
+  renders only PDFs under that folder with PyMuPDF and uses zxing-cpp to decode QR and DataMatrix
+  symbols. Per-file decode failures remain visible, while successfully decoded files are still
+  added to the local index.
 
 Generated workbooks, PDFs, databases, settings, notes, and IP-table rows are ignored and must remain
 local.
@@ -95,7 +98,8 @@ the configured provider.
 - Runtime data is local to the current user and is not encrypted by MBAuto; use normal operating
   system account and disk protections.
 - The marking reference is synthetic and is not regulatory advice.
-- The QR workflow provides local extraction and search, not authenticity or compliance validation.
+- The QR workflow reads QR and DataMatrix symbols visible in rendered PDF pages. It provides local
+  extraction and search, not OCR, authenticity, or compliance validation.
 - The AI adapter speaks an OpenAI-compatible chat-completions API; provider behavior and data policy
   remain the user's responsibility.
 

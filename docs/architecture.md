@@ -43,9 +43,12 @@ production or regulatory ruleset.
 
 ### Document index
 
-The user selects a directory. The application considers only PDFs within that resolved directory and
-passes decoded records to SQLite. `open_index` runs an idempotent transaction-backed schema migration
-before search or indexing. Decode errors are returned per file.
+The user selects a directory in the document workspace and starts indexing. The GUI calls the
+`index_documents` use case, which considers only PDFs within that resolved directory. The PDF
+adapter renders pages with PyMuPDF and decodes QR/DataMatrix symbols with zxing-cpp; the application
+then passes decoded records to SQLite. `open_index` creates the local data directory when needed and
+runs an idempotent transaction-backed schema migration before search or indexing. Decode errors are
+returned per file, so one unreadable PDF does not discard successful files.
 
 ### Settings and local workspaces
 

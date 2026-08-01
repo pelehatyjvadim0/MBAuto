@@ -5,7 +5,9 @@ SCHEMA_VERSION = 1
 
 
 def open_index(path: str | Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(path)
+    index_path = Path(path)
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(index_path)
     try:
         migrate_index(connection)
     except BaseException:

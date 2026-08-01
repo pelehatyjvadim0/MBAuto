@@ -12,9 +12,11 @@ license = "MIT"
 authors = [{ name = "MBAuto contributors" }]
 dependencies = [
     "pandas>=2.2",
+    "pymupdf>=1.25",
     "PySide6>=6.8",
     "python-calamine>=0.3",
     "XlsxWriter>=3.2",
+    "zxing-cpp>=2.3",
 ]
 
 [project.scripts]

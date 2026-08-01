@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pandas as pd
@@ -25,11 +26,13 @@ from PySide6.QtWidgets import (
 )
 
 from mbauto.application.catalog import build_catalog_rows
+from mbauto.application.documents import index_documents
 from mbauto.application.marking import normalize_source_dataframe, prepare_marking
 from mbauto.application.summary import compute_summary
 from mbauto.infrastructure.ai import AIError, OpenAICompatibleAI
 from mbauto.infrastructure.excel import write_catalog
 from mbauto.infrastructure.local_data import load_json, load_text, save_json, save_text
+from mbauto.infrastructure.pdf_codes import decode_pdf_codes
 from mbauto.infrastructure.qr_index import open_index, search_index
 from mbauto.infrastructure.settings import load_settings, save_settings, user_data_directory
 
@@ -285,26 +288,79 @@ class DocumentsScreen(WorkspaceScreen):
     def __init__(self) -> None:
         super().__init__(
             "QR / DataMatrix Documents",
-            "Search a versioned local document index by article, GTIN or serial.",
+            "Index PDF files from a selected folder, then search the local index by article, "
+            "GTIN or serial.",
         )
-        controls = QHBoxLayout()
+        folder_controls = QHBoxLayout()
+        self.folder = QLineEdit()
+        self.folder.setObjectName("documents-folder")
+        self.folder.setPlaceholderText("Folder containing PDF documents")
+        browse_button = _secondary_button("Select PDF folder")
+        browse_button.setObjectName("documents-browse")
+        index_button = QPushButton("Index selected folder")
+        index_button.setObjectName("documents-index")
+        folder_controls.addWidget(self.folder)
+        folder_controls.addWidget(browse_button)
+        folder_controls.addWidget(index_button)
+
+        search_controls = QHBoxLayout()
         self.query = QLineEdit()
         self.query.setPlaceholderText("Article, GTIN or serial")
         search_button = QPushButton("Search local index")
-        controls.addWidget(self.query)
-        controls.addWidget(search_button)
+        search_controls.addWidget(self.query)
+        search_controls.addWidget(search_button)
         self.results = QTableWidget(0, 4)
         self.results.setHorizontalHeaderLabels(("File", "Article", "GTIN", "Serial"))
         self.results.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.status = _status_label()
+        self.status.setObjectName("documents-status")
         card_layout = QVBoxLayout()
-        card_layout.addLayout(controls)
+        card_layout.addLayout(folder_controls)
+        card_layout.addLayout(search_controls)
         card_layout.addWidget(self.results)
         card_layout.addWidget(self.status)
         self.add_card(card_layout)
         self.content_layout.addStretch()
+        browse_button.clicked.connect(self._select_folder)
+        index_button.clicked.connect(self._index_selected_folder)
         search_button.clicked.connect(self._search)
         self.query.returnPressed.connect(self._search)
+
+    def _select_folder(self) -> None:
+        selected = QFileDialog.getExistingDirectory(self, "Select folder with PDF documents")
+        if selected:
+            self.folder.setText(selected)
+
+    def _index_selected_folder(self) -> None:
+        selected_folder = self.folder.text().strip()
+        if not selected_folder:
+            _show_status(self.status, "Select a folder to index first.", error=True)
+            return
+
+        index_path = user_data_directory() / "documents.sqlite3"
+        try:
+            connection = open_index(index_path)
+            try:
+                result = index_documents(connection, selected_folder, decode_pdf_codes)
+            finally:
+                connection.close()
+        except (OSError, sqlite3.Error, ValueError) as error:
+            _show_status(self.status, str(error), error=True)
+            return
+
+        summary = f"Indexed {len(result.documents)} code(s) from {selected_folder}."
+        if result.failures:
+            failure_details = "\n".join(
+                f"{Path(failure.file_path).name}: {failure.error}"
+                for failure in result.failures
+            )
+            _show_status(
+                self.status,
+                f"{summary} {len(result.failures)} file(s) failed:\n{failure_details}",
+                error=True,
+            )
+            return
+        _show_status(self.status, summary)
 
     def _search(self) -> None:
         index_path = user_data_directory() / "documents.sqlite3"
@@ -314,7 +370,7 @@ class DocumentsScreen(WorkspaceScreen):
                 rows = search_index(connection, self.query.text())
             finally:
                 connection.close()
-        except OSError as error:
+        except (OSError, sqlite3.Error) as error:
             _show_status(self.status, str(error), error=True)
             return
         self.results.setRowCount(len(rows))
