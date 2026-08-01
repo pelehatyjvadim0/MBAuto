@@ -65,7 +65,7 @@ the complete UI overview and feature summary.
 Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <your-public-repository-url> mbauto
+git clone https://github.com/pelehatyjvadim0/MBAuto.git mbauto
 cd mbauto
 uv sync --frozen --all-groups
 uv run mbauto
